@@ -142,6 +142,34 @@
     .source a { color: #2563eb; }
     .msg { text-align: center; color: #64748b; padding: 32px 0; }
     .error { color: #dc2626; }
+
+    /* 넓은 화면: 왼쪽 선택 / 가운데 날씨·색·팁 / 오른쪽 코디 그림 → 스크롤 최소화 */
+    @media (min-width: 1100px) {
+      body { padding: 18px 24px; }
+      main { max-width: 1320px; }
+      h1 { font-size: 24px; }
+      .sub { margin-bottom: 14px; }
+      .layout { display: grid; grid-template-columns: 380px 1fr; gap: 14px; align-items: start; }
+      #result { display: grid; grid-template-columns: 1fr 1.25fr; gap: 14px; align-items: start; }
+      #result > .msg { grid-column: 1 / -1; }
+      .controls { margin-bottom: 10px; }
+      select, .loc { padding: 8px 12px; }
+      .card { padding: 16px; margin-bottom: 10px; }
+      .group { margin-bottom: 9px; }
+      .label { margin-bottom: 6px; font-size: 13px; }
+      .chips { gap: 5px; }
+      .chip { font-size: 12.5px; padding: 5px 10px; }
+      .now { margin: 4px 0 0; }
+      .icon { font-size: 48px; }
+      .temp { font-size: 40px; }
+      .stats { gap: 8px; margin-top: 10px; }
+      .stat { padding: 8px 10px; }
+      .again { margin-top: 10px; padding: 11px; font-size: 15px; }
+      .tips { margin-top: 10px; padding: 10px 12px 10px 28px; font-size: 14px; line-height: 1.6; }
+      .row { padding: 9px 0; }
+      .outfit-body { grid-template-columns: 1fr 190px; }
+      .source { margin-top: 4px; }
+    }
   </style>
 </head>
 <body>
@@ -149,6 +177,8 @@
     <h1>👕 오늘 뭐 입지?</h1>
     <p class="sub">날씨 + TPO(시간·장소·상황)에 딱 맞는 옷차림</p>
 
+    <div class="layout">
+    <div class="side">
     <div class="controls">
       <select id="city"></select>
       <button class="loc" id="locBtn">📍 내 위치</button>
@@ -184,7 +214,10 @@
       </div>
     </div>
 
+    </div>
+
     <div id="result"><div class="card msg">날씨를 불러오는 중...</div></div>
+    </div>
 
     <p class="source">
       코디 추천: <a id="apiLink" href="/api/outfit" target="_blank">내 API (/api/outfit) 결과 JSON 보기</a><br>
@@ -372,7 +405,7 @@
       apiUrl = myApiUrl(lat, lon, name);
 
       // 내 컴퓨터에서 파일로 열었을 때는 서버(/api)가 없으니 Open-Meteo를 바로 불러요.
-      const url = location.protocol !== "file:" ? apiUrl :
+      const url = location.protocol.startsWith("http") ? apiUrl :
         "https://api.open-meteo.com/v1/forecast" +
         `?latitude=${lat}&longitude=${lon}` +
         "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m" +
@@ -797,7 +830,9 @@
       const showOuter = state.showOuter && !noOuter;
       const swatches = ["outer", "top", "bottom", "shoes", "extra"].map((k) => sw(combo[k])).join("");
 
+      // 가운데 열: 날씨 + 색 조합·다른 코디·팁 / 오른쪽 열: 코디 목록 + 그림
       document.getElementById("result").innerHTML = `
+        <div class="col">
         <div class="card">
           <div class="place">📍 ${placeName} · ${w.label}</div>
           <div class="now">
@@ -813,6 +848,18 @@
             <div class="stat"><span>강수 확률</span><b>${w.rainProb ?? "-"}%</b></div>
             <div class="stat"><span>바람</span><b>${Math.round(w.wind)}km/h</b></div>
           </div>
+        </div>
+        <div class="card">
+          <div class="combo" style="margin-top:0">
+            <div class="combo-head">🎨 ${state.colorMode === "auto" ? "추천 색 조합" : "선택한 색 조합"} · <b>${combo.name}</b> <span class="swatches">${swatches}</span></div>
+            <div class="combo-tip">${combo.tip}</div>
+          </div>
+          ${totalCombos() > 1
+            ? `<button class="again" onclick="shuffleOutfit()">🔄 마음에 안 들어요, 다른 코디!</button>
+               <div class="again-info">코디 #${pick.count} · 이 날씨·상황에 ${totalCombos()}가지 조합이 있어요</div>`
+            : `<div class="again-info">이 조건에서는 추천 코디가 하나뿐이에요</div>`}
+          <ul class="tips">${tips.map((t) => `<li>${t}</li>`).join("")}</ul>
+        </div>
         </div>
         <div class="card outfit">
           <h2>👗 ${occ} 코디</h2>
@@ -834,15 +881,6 @@
               <div class="figure-cap">${noOuter ? "아우터 없는 코디예요" : showOuter ? "아우터 입은 모습" : "실내에서 벗은 모습"}</div>
             </div>
           </div>
-          <div class="combo">
-            <div class="combo-head">🎨 ${state.colorMode === "auto" ? "추천 색 조합" : "선택한 색 조합"} · <b>${combo.name}</b> <span class="swatches">${swatches}</span></div>
-            <div class="combo-tip">${combo.tip}</div>
-          </div>
-          ${totalCombos() > 1
-            ? `<button class="again" onclick="shuffleOutfit()">🔄 마음에 안 들어요, 다른 코디!</button>
-               <div class="again-info">코디 #${pick.count} · 이 날씨·상황에 ${totalCombos()}가지 조합이 있어요</div>`
-            : `<div class="again-info">이 조건에서는 추천 코디가 하나뿐이에요</div>`}
-          <ul class="tips">${tips.map((t) => `<li>${t}</li>`).join("")}</ul>
         </div>
       `;
     }
