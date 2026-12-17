@@ -187,7 +187,8 @@
     <div id="result"><div class="card msg">날씨를 불러오는 중...</div></div>
 
     <p class="source">
-      날씨 데이터: <a href="https://open-meteo.com/" target="_blank">Open-Meteo API</a>
+      코디 추천: <a id="apiLink" href="/api/outfit" target="_blank">내 API (/api/outfit) 결과 JSON 보기</a><br>
+      날씨 원본 데이터: <a href="https://open-meteo.com/" target="_blank">Open-Meteo API</a>
     </p>
   </main>
 
@@ -354,13 +355,24 @@
       render();
     }
 
-    // ───────────────── 4. Open-Meteo 호출 (API 키 불필요) ─────────────────
+    // ───────────────── 4. 내 API(/api/outfit) 호출 ─────────────────
+    // 내 API가 서버에서 Open-Meteo 날씨를 받아 코디와 함께 JSON으로 돌려줘요.
+    let apiUrl = "";   // 지금 보고 있는 결과의 내 API 주소 (JSON 보기 링크용)
+    let lastLoc = null;
+    function myApiUrl(lat, lon, name) {
+      const p = new URLSearchParams({ lat, lon, name, time: state.time, place: state.place, occasion: state.occasion });
+      return `/api/outfit?${p}`;
+    }
+
     async function loadWeather(lat, lon, name) {
       placeName = name;
       const result = document.getElementById("result");
       result.innerHTML = `<div class="card msg">날씨를 불러오는 중...</div>`;
+      lastLoc = [lat, lon, name];
+      apiUrl = myApiUrl(lat, lon, name);
 
-      const url =
+      // 내 컴퓨터에서 파일로 열었을 때는 서버(/api)가 없으니 Open-Meteo를 바로 불러요.
+      const url = location.protocol !== "file:" ? apiUrl :
         "https://api.open-meteo.com/v1/forecast" +
         `?latitude=${lat}&longitude=${lon}` +
         "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m" +
@@ -371,7 +383,8 @@
       try {
         const res = await fetch(url);
         if (!res.ok) throw new Error(`API 응답 오류 (${res.status})`);
-        weather = await res.json();
+        const data = await res.json();
+        weather = data.forecast || data;   // 내 API면 원본 예보는 forecast 안에 있어요
         render();
       } catch (err) {
         result.innerHTML = `<div class="card msg error">날씨를 불러오지 못했어요 😢<br>${err.message}</div>`;
@@ -760,6 +773,8 @@
     // ───────────────── 6. 화면 그리기 ─────────────────
     function render() {
       if (!weather) return;
+      // 고른 TPO 그대로 내 API 결과를 볼 수 있게 링크 갱신
+      if (lastLoc) document.getElementById("apiLink").href = myApiUrl(...lastLoc);
       const w = pickTimeWeather();
       const d = weather.daily;
       const [icon, desc] = weatherInfo(w.code);
