@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>오늘 뭐 입지? · TPO 옷차림 추천</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: linear-gradient(180deg, #dbeafe 0%, #f0f7ff 100%);
+      color: #1e293b;
+      display: flex;
+      justify-content: center;
+      padding: 40px 16px;
+    }
+    main { width: 100%; max-width: 480px; }
+    h1 { font-size: 26px; margin: 0 0 4px; text-align: center; }
+    .sub { text-align: center; color: #64748b; margin: 0 0 24px; }
+
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 6px 24px rgba(30, 64, 175, 0.08);
+      padding: 22px;
+      margin-bottom: 14px;
+    }
+
+    /* TPO 선택 */
+    .controls { display: flex; gap: 8px; margin-bottom: 16px; }
+    select, .loc {
+      font: inherit;
+      font-size: 15px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      background: #fff;
+      padding: 10px 12px;
+    }
+    select { flex: 1; }
+    .loc { cursor: pointer; white-space: nowrap; }
+    .group { margin-bottom: 14px; }
+    .group:last-child { margin-bottom: 0; }
+    .label { font-size: 14px; font-weight: 700; color: #475569; margin-bottom: 8px; }
+    .label small { font-weight: 400; color: #94a3b8; margin-left: 4px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font: inherit;
+      font-size: 14px;
+      border: 1.5px solid #e2e8f0;
+      background: #fff;
+      color: #475569;
+      border-radius: 999px;
+      padding: 7px 13px;
+      cursor: pointer;
+    }
+    .chip.active { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 700; }
+
+    /* 날씨 */
+    .place { color: #64748b; font-size: 15px; }
+    .now { display: flex; align-items: center; gap: 16px; margin: 8px 0 4px; }
+    .icon { font-size: 60px; line-height: 1; }
+    .temp { font-size: 48px; font-weight: 800; }
+    .desc { font-size: 17px; font-weight: 600; }
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 16px; }
+    .stat { background: #f1f5f9; border-radius: 12px; padding: 10px 12px; }
+    .stat b { display: block; font-size: 16px; margin-top: 2px; }
+    .stat span { font-size: 13px; color: #64748b; }
+
+    /* 코디 */
+    .outfit h2 { font-size: 18px; margin: 0 0 4px; }
+    .basis { font-size: 13px; color: #64748b; margin: 0 0 14px; }
+    .row {
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      gap: 10px;
+      padding: 11px 0;
+      border-top: 1px solid #f1f5f9;
+      align-items: start;
+    }
+    .row .k { font-size: 14px; font-weight: 700; color: #64748b; }
+    .row .v { font-size: 16px; font-weight: 600; line-height: 1.5; }
+    .outfit-body { display: grid; grid-template-columns: 1fr 140px; gap: 12px; align-items: start; }
+    .sw {
+      display: inline-block;
+      width: 11px; height: 11px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.18);
+      vertical-align: -1px;
+      margin-right: 2px;
+    }
+    .cname { font-size: 12.5px; font-weight: 500; color: #64748b; white-space: nowrap; }
+    .toggle { display: flex; gap: 4px; margin-top: 6px; }
+    .toggle button {
+      flex: 1;
+      font: inherit;
+      font-size: 12px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #475569;
+      border-radius: 8px;
+      padding: 5px 0;
+      cursor: pointer;
+    }
+    .toggle button.on { background: #1e293b; border-color: #1e293b; color: #fff; font-weight: 700; }
+    .toggle button:disabled { opacity: 0.4; cursor: default; }
+    .combo { margin-top: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; }
+    .combo-head { font-size: 14px; }
+    .combo-head .sw { width: 14px; height: 14px; margin-right: 1px; }
+    .combo-tip { font-size: 13px; color: #64748b; margin-top: 4px; }
+    .row { grid-template-columns: 70px 1fr; }
+    .row .v { font-size: 15px; }
+    .figure-box {
+      background: linear-gradient(180deg, #f1f5f9, #e2e8f0);
+      border-radius: 16px;
+      padding: 10px 6px 6px;
+      text-align: center;
+      position: sticky;
+      top: 12px;
+    }
+    .figure { width: 100%; height: auto; display: block; }
+    .figure-cap { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+    .again {
+      width: 100%;
+      margin-top: 14px;
+      border: none;
+      border-radius: 12px;
+      background: #2563eb;
+      color: #fff;
+      font: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 13px;
+      cursor: pointer;
+    }
+    .again:hover { background: #1d4ed8; }
+    .again-info { text-align: center; font-size: 13px; color: #94a3b8; margin-top: 8px; }
+    .tips { margin: 14px 0 0; padding: 14px 14px 14px 32px; background: #eff6ff; border-radius: 12px; color: #1e3a8a; line-height: 1.7; font-size: 15px; }
+
+    .source { text-align: center; font-size: 13px; color: #64748b; }
+    .source a { color: #2563eb; }
+    .msg { text-align: center; color: #64748b; padding: 32px 0; }
+    .error { color: #dc2626; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>👕 오늘 뭐 입지?</h1>
+    <p class="sub">날씨 + TPO(시간·장소·상황)에 딱 맞는 옷차림</p>
+
+    <div class="controls">
+      <select id="city"></select>
+      <button class="loc" id="locBtn">📍 내 위치</button>
+    </div>
+
+    <div class="card">
+      <div class="group">
+        <div class="label">🕒 언제 <small>Time</small></div>
+        <div class="chips" id="timeChips"></div>
+      </div>
+      <div class="group">
+        <div class="label">📍 어디서 <small>Place</small></div>
+        <div class="chips" id="placeChips"></div>
+      </div>
+      <div class="group">
+        <div class="label">🎯 무슨 일로 <small>Occasion</small></div>
+        <div class="chips" id="occChips"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="group">
+        <div class="label">🎨 추천 색 조합</div>
+        <div class="chips" id="colorChips"></div>
+      </div>
+      <div class="group">
+        <div class="label">💇 머리 길이</div>
+        <div class="chips" id="hairLenChips"></div>
+      </div>
+      <div class="group">
+        <div class="label">🖌️ 머리색</div>
+        <div class="chips" id="hairColorChips"></div>
+      </div>
+    </div>
+
+    <div id="result"><div class="card msg">날씨를 불러오는 중...</div></div>
+
+    <p class="source">
+      날씨 데이터: <a href="https://open-meteo.com/" target="_blank">Open-Meteo API</a>
+    </p>
+  </main>
+
+  <script>
+    // ───────────────── 1. 기본 데이터 ─────────────────
+    const CITIES = [
+      { name: "서울", lat: 37.5665, lon: 126.9780 },
+      { name: "인천", lat: 37.4563, lon: 126.7052 },
+      { name: "수원", lat: 37.2636, lon: 127.0286 },
+      { name: "춘천", lat: 37.8813, lon: 127.7298 },
+      { name: "강릉", lat: 37.7519, lon: 128.8761 },
+      { name: "대전", lat: 36.3504, lon: 127.3845 },
+      { name: "청주", lat: 36.6424, lon: 127.4890 },
+      { name: "전주", lat: 35.8242, lon: 127.1480 },
+      { name: "광주", lat: 35.1595, lon: 126.8526 },
+      { name: "대구", lat: 35.8714, lon: 128.6014 },
+      { name: "부산", lat: 35.1796, lon: 129.0756 },
+      { name: "울산", lat: 35.5384, lon: 129.3114 },
+      { name: "제주", lat: 33.4996, lon: 126.5312 },
+    ];
+
+    // T: 시간 (hour가 null이면 '지금')
+    const TIMES = [
+      { id: "now", label: "지금", hour: null },
+      { id: "morning", label: "출근·등교길 (8시)", hour: 8 },
+      { id: "noon", label: "낮 (13시)", hour: 13 },
+      { id: "evening", label: "저녁 (19시)", hour: 19 },
+      { id: "night", label: "밤늦게 (22시)", hour: 22 },
+    ];
+
+    // P: 장소
+    const PLACES = [
+      { id: "indoor", label: "🏢 주로 실내" },
+      { id: "mixed", label: "🔄 실내외 왔다갔다" },
+      { id: "outdoor", label: "🌳 주로 야외" },
+    ];
+
+    // O: 상황
+    const OCCASIONS = [
+      { id: "work", label: "💼 출근·비즈니스" },
+      { id: "school", label: "🎒 학교·캠퍼스" },
+      { id: "date", label: "💕 데이트·약속" },
+      { id: "exercise", label: "🏃 운동·등산" },
+      { id: "travel", label: "🧳 여행·나들이" },
+      { id: "formal", label: "🎩 격식 (결혼식 등)" },
+      { id: "casual", label: "🏠 동네·편하게" },
+    ];
+
+    // 체감 온도 구간: 0 매우 추움 / 1 추움 / 2 선선 / 3 따뜻 / 4 더움
+    const BANDS = ["매우 추운 날", "추운 날", "선선한 날", "따뜻한 날", "더운 날"];
+    function bandOf(t) {
+      if (t <= 4) return 0;
+      if (t <= 11) return 1;
+      if (t <= 19) return 2;
+      if (t <= 26) return 3;
+      return 4;
+    }
+
+    // 상황 × 온도 구간별 코디: [아우터, 상의, 하의, 신발, 소품]
+    const OUTFITS = {
+      // " / "로 나뉜 건 후보예요. '다른 코디' 버튼을 누르면 칸마다 후보 중 하나를 새로 뽑아요.
+      work: [
+        ["롱 울코트 / 무채색 롱패딩 / 핸드메이드 롱코트 / 더블 버튼 체스터 코트", "셔츠 + 니트 레이어드 / 터틀넥 니트 / 셔츠 + 카디건 / 니트 블라우스", "기모 안감 울 슬랙스 / 울 와이드 슬랙스 / 기모 일자 슬랙스 / 울 롱스커트 + 기모 스타킹", "첼시부츠 / 가죽 로퍼 / 더비 슈즈 / 앵클부츠", "캐시미어 머플러, 가죽 장갑 / 체크 머플러 / 니트 장갑, 가죽 토트백 / 머플러, 핫팩"],
+        ["울 코트 / 트렌치코트 / 싱글 코트 / 울 블레이저 + 경량 패딩 조끼", "셔츠 + 얇은 니트 / 셔츠 + 카디건 / 하이넥 니트 / 니트 블라우스", "울 슬랙스 / 치노 팬츠 / 와이드 슬랙스 / 미디 스커트 + 스타킹", "로퍼 / 옥스퍼드화 / 첼시부츠 / 더비 슈즈", "머플러 / 얇은 스카프 / 가죽 서류가방 / 니트 베스트"],
+        ["블레이저 / 트렌치코트 / 니트 카디건 / 셔켓", "셔츠 / 블라우스 / 얇은 니트 / 스트라이프 셔츠", "슬랙스 / 치노 팬츠 / 와이드 슬랙스 / 미디 스커트", "로퍼 / 더비 슈즈 / 깔끔한 가죽 스니커즈 / 플랫슈즈", "니트 베스트 / 가죽 벨트, 시계 / 스카프 / 토트백"],
+        ["얇은 블레이저 (들고 다니기) / 린넨 재킷 / 얇은 가디건 / 없음", "린넨 셔츠 / 반팔 블라우스 / 반팔 니트 / 옥스퍼드 셔츠", "얇은 슬랙스 / 린넨 팬츠 / 치노 팬츠 / 플리츠 스커트", "로퍼 / 블로퍼 / 가죽 스니커즈 / 플랫슈즈", "사무실 냉방 대비 가디건 / 시계 / 얇은 스카프 / 토트백"],
+        ["없음", "통기성 좋은 반팔 셔츠 / 피케 셔츠 / 반팔 블라우스 / 린넨 셔츠", "린넨 슬랙스 / 쿨 소재 슬랙스 / 얇은 치노 팬츠 / 린넨 스커트", "로퍼 / 메쉬 구두 / 블로퍼 / 샌들 (복장 자유일 때)", "손수건, 데오드란트 / 냉방 대비 얇은 가디건 / 휴대용 선풍기 / 양산"],
+      ],
+      school: [
+        ["롱패딩 / 숏패딩 / 푸퍼 점퍼 / 두꺼운 더플코트", "기모 후드티 / 기모 맨투맨 / 두꺼운 니트 / 히트텍 + 플리스", "기모 청바지 / 기모 조거 / 코듀로이 팬츠 / 기모 카고 팬츠", "운동화 + 두꺼운 양말 / 어그부츠 / 하이탑 스니커즈 / 방한 부츠", "비니, 장갑 / 목도리 / 귀마개, 핫팩 / 넥워머"],
+        ["숏패딩 / 항공점퍼 / 더플코트 / 플리스 자켓", "맨투맨 / 니트 / 후드티 / 셔츠 + 니트 베스트", "청바지 / 카고 팬츠 / 코듀로이 팬츠 / 와이드 데님", "운동화 / 컨버스 / 뉴발란스류 러닝화 / 첼시부츠", "목도리 / 비니 / 캡모자 / 백팩"],
+        ["후드집업 / 바람막이 / 데님 자켓 / 가디건", "긴팔 티 / 맨투맨 / 셔츠 / 얇은 니트", "청바지 / 카고 팬츠 / 와이드 슬랙스 / 롱스커트", "운동화 / 컨버스 / 로퍼 / 캔버스 스니커즈", "백팩 / 캡모자 / 에코백 / 이어폰"],
+        ["얇은 셔츠 걸치기 / 얇은 가디건 / 없음", "반팔 티 / 반팔 셔츠 / 피케 셔츠 / 크롭 티", "청바지 / 면바지 / 반바지 / 롱스커트", "스니커즈 / 컨버스 / 샌들 / 로퍼", "강의실 냉방 대비 얇은 가디건 / 캡모자 / 에코백 / 텀블러"],
+        ["없음", "반팔 티 / 민소매 + 셔츠 / 린넨 셔츠 / 오버핏 티", "반바지 / 린넨 팬츠 / 와이드 반바지 / 롱스커트", "샌들 / 스니커즈 / 슬라이드 / 크록스", "모자, 선크림 / 휴대용 선풍기 / 양산 / 텀블러"],
+      ],
+      date: [
+        ["롱 코트 / 무스탕 / 핸드메이드 코트 / 숏 패딩 (깔끔한 디자인)", "터틀넥 니트 / 앙고라 니트 / 셔츠 + 니트 레이어드 / 니트 원피스", "슬랙스 / 롱스커트 + 기모 스타킹 / 생지 데님 / 코듀로이 팬츠", "앵클부츠 / 첼시부츠 / 롱부츠 / 가죽 로퍼", "포인트 컬러 머플러 / 니트 장갑 / 귀걸이·목걸이 / 미니 가방"],
+        ["핸드메이드 코트 / 가죽 자켓 / 트위드 자켓 / 스웨이드 자켓", "니트 / 셔츠 / 카디건 / 니트 원피스", "슬랙스 / 데님 / 미디 스커트 / 와이드 팬츠", "로퍼 / 부츠 / 메리제인 / 깔끔한 스니커즈", "머플러, 향수 / 스카프 / 시계 / 숄더백"],
+        ["트렌치코트 / 블레이저 / 가디건 / 데님 자켓", "셔츠 / 블라우스 / 얇은 니트 / 셔츠 원피스", "와이드 데님 / 스커트 / 슬랙스 / 면바지", "로퍼 / 깔끔한 스니커즈 / 플랫슈즈 / 메리제인", "향수 / 스카프 / 숄더백 / 은은한 액세서리"],
+        ["얇은 가디건 / 얇은 셔츠 / 없음", "린넨 셔츠 / 원피스 / 반팔 니트 / 블라우스", "면바지 / 스커트 / 와이드 슬랙스 / 데님", "스니커즈 / 플랫슈즈 / 로퍼 / 샌들", "작은 크로스백 / 선글라스 / 향수 / 시계"],
+        ["없음", "린넨 셔츠 / 반팔 니트 / 원피스 / 슬리브리스 블라우스", "린넨 팬츠 / 반바지 / 롱스커트 / 와이드 슬랙스", "샌들 / 로퍼 / 에스파드리유 / 뮬", "선글라스 / 라탄백 / 시원한 향수 / 양산"],
+      ],
+      exercise: [
+        ["경량 패딩 + 방풍 자켓 / 기능성 패딩 베스트 + 바람막이 / 소프트쉘 자켓", "발열 기능성 이너 + 플리스 / 기모 기능성 티 + 경량 패딩 / 발열 이너 + 하프집업", "기모 트레이닝 팬츠 / 등산 바지 / 기모 레깅스 + 반바지", "러닝화 / 등산화 / 트레일 러닝화", "비니, 넥워머, 장갑 / 귀마개, 장갑 / 핫팩, 넥워머"],
+        ["바람막이 + 플리스 / 소프트쉘 자켓 / 경량 패딩 베스트", "긴팔 기능성 티 / 하프집업 / 기모 기능성 티", "트레이닝 팬츠 / 레깅스 + 반바지 / 등산 바지", "러닝화 / 등산화 / 트레일 러닝화", "얇은 장갑 / 넥워머 / 비니 / 물"],
+        ["바람막이 / 얇은 집업 / 없음", "긴팔 기능성 티 / 반팔 기능성 티 + 암슬리브 / 하프집업", "레깅스 / 트레이닝 팬츠 / 조거 팬츠", "러닝화 / 트레일 러닝화 / 크로스핏화", "물 / 캡모자 / 스포츠 밴드 / 러닝 벨트"],
+        ["얇은 바람막이 (선택) / 없음", "반팔 기능성 티 / 민소매 / 스포츠 브라 + 얇은 티", "반바지 / 레깅스 / 5부 레깅스", "러닝화 / 크로스핏화 / 트레일 러닝화", "모자, 물 / 선크림 / 스포츠 밴드 / 쿨토시"],
+        ["없음", "민소매 / 쿨링 티 / 반팔 기능성 티", "반바지 / 5부 레깅스 / 러닝 쇼츠", "통기성 좋은 러닝화 / 메쉬 운동화", "모자, 선크림, 물 넉넉히 / 쿨토시, 선글라스 / 이온음료"],
+      ],
+      travel: [
+        ["롱패딩 / 숏패딩 / 다운 파카 / 두꺼운 무스탕", "히트텍 + 기모 맨투맨 / 히트텍 + 두꺼운 니트 / 플리스 + 터틀넥", "기모 바지 / 기모 청바지 / 기모 조거 / 패딩 바지", "방한 부츠 / 편한 운동화 / 어그부츠 / 방수 트레킹화", "핫팩, 장갑, 비니 / 목도리, 귀마개 / 넥워머 / 보조배터리 (추우면 빨리 닳아요)"],
+        ["숏패딩 / 코트 / 플리스 자켓 / 경량 패딩 + 코트", "히트텍 + 니트 / 맨투맨 / 후드티 / 셔츠 + 니트", "청바지 / 카고 팬츠 / 조거 팬츠 / 코듀로이 팬츠", "편한 운동화 / 첼시부츠 / 트레킹화", "목도리 / 비니 / 크로스백 / 핫팩"],
+        ["바람막이 / 데님 자켓 / 가디건 / 경량 패딩", "맨투맨 / 셔츠 / 긴팔 티 / 얇은 니트", "청바지 / 카고 팬츠 / 와이드 팬츠 / 조거 팬츠", "편한 운동화 / 러닝화 / 슬립온", "접어 넣는 얇은 겉옷 / 캡모자 / 크로스백 / 선글라스"],
+        ["얇은 셔츠 / 얇은 가디건 / 없음", "반팔 티 / 린넨 셔츠 / 원피스 / 피케 셔츠", "면바지 / 반바지 / 와이드 팬츠 / 롱스커트", "운동화 / 샌들 / 슬립온", "선글라스 / 버킷햇 / 크로스백 / 선크림"],
+        ["없음", "린넨 셔츠 / 반팔 티 / 원피스 / 민소매 + 셔츠", "반바지 / 린넨 팬츠 / 와이드 반바지 / 롱스커트", "샌들 / 슬라이드 / 아쿠아슈즈 (물놀이)", "모자, 선크림, 양산 / 선글라스 / 휴대용 선풍기 / 여벌 티셔츠"],
+      ],
+      formal: [
+        ["검정·네이비 롱 울코트 / 차콜 체스터 코트 / 캐멀 롱코트 (결혼식만)", "정장 + 니트 이너 / 단정한 원피스 / 정장 + 셔츠 + 넥타이 / 트위드 셋업", "정장 바지 / 정장 스커트 + 기모 스타킹 / 울 슬랙스", "구두 / 첼시부츠 (단정한 디자인) / 펌프스", "실내에서는 코트를 벗어 보관 / 가죽 장갑 / 캐시미어 머플러 / 클러치"],
+        ["울 코트 / 체스터 코트 / 트렌치코트", "정장 / 단정한 원피스 / 정장 + 니트 이너 / 트위드 셋업", "정장 바지 / 정장 스커트 + 스타킹 / 울 슬랙스", "구두 / 펌프스 / 로퍼", "가죽 장갑 / 머플러 / 클러치 / 넥타이"],
+        ["트렌치코트 / 정장 재킷만 / 얇은 울 코트", "정장 재킷 + 셔츠 / 원피스 / 정장 셋업 / 블라우스 + 재킷", "정장 바지 / 정장 스커트 / 슬랙스", "구두 / 펌프스 / 로퍼", "포켓치프 / 넥타이 / 클러치 / 진주 액세서리"],
+        ["정장 재킷 (들고 다니기) / 린넨 정장 재킷 / 얇은 카디건", "셔츠 / 원피스 / 블라우스 / 셔츠 + 넥타이", "정장 바지 / 정장 스커트 / 린넨 슬랙스", "구두 / 펌프스 / 로퍼", "손수건 / 클러치 / 넥타이 / 시계"],
+        ["얇은 여름 정장 재킷 / 린넨 재킷 / 없음 (재킷 필수가 아니면)", "통기성 좋은 셔츠 / 여름 원피스 / 반팔 블라우스 / 린넨 셔츠", "여름용 정장 바지 / 린넨 슬랙스 / 정장 스커트", "구두 / 펌프스 / 로퍼", "땀 대비 여벌 셔츠 / 손수건 / 부채 / 클러치"],
+      ],
+      casual: [
+        ["롱패딩 / 숏패딩 / 플리스 + 경량 패딩 / 무스탕", "후드티 / 기모 맨투맨 / 두꺼운 니트 / 플리스", "기모 조거 / 기모 트레이닝 바지 / 기모 청바지", "털 슬리퍼 / 운동화 / 어그부츠", "비니 / 목도리 / 장갑 / 핫팩"],
+        ["숏패딩 / 플리스 / 후드집업 + 경량 패딩 / 코치 자켓", "맨투맨 / 후드티 / 니트 / 긴팔 티", "조거 팬츠 / 츄리닝 / 청바지 / 기모 와이드 팬츠", "운동화 / 털 슬리퍼 / 슬립온", "- / 비니 / 캡모자 / 에코백"],
+        ["후드집업 / 가디건 / 바람막이 / 없음", "긴팔 티 / 맨투맨 / 후드티", "트레이닝 바지 / 청바지 / 조거 팬츠", "운동화 / 슬리퍼 / 슬립온", "- / 캡모자 / 에코백"],
+        ["없음", "반팔 티 / 오버핏 티 / 민소매", "반바지 / 트레이닝 반바지 / 면바지", "슬리퍼 / 샌들 / 크록스", "- / 캡모자 / 에코백"],
+        ["없음", "민소매 / 반팔 티 / 린넨 셔츠", "반바지 / 린넨 반바지 / 트레이닝 반바지", "슬리퍼 / 샌들 / 크록스", "모자 / 휴대용 선풍기 / 선크림"],
+      ],
+    };
+
+    const OCCASION_TIPS = {
+      work: "💼 사무실 드레스코드에 맞게 무채색·네이비 위주로 맞추면 실패가 없어요.",
+      school: "🎒 하루 종일 걷고 앉아 있으니 편한 핏을 고르세요.",
+      date: "💕 한 가지 포인트(색이나 액세서리)만 주면 과하지 않아요.",
+      exercise: "🏃 면 티셔츠보다 땀이 빨리 마르는 기능성 소재가 좋아요.",
+      travel: "🧳 많이 걸으니 신발은 무조건 편한 걸로! 레이어드로 온도 변화에 대비하세요.",
+      formal: "🎩 결혼식이면 흰색은 피하고, 조문이면 검정 위주로 단정하게 입으세요.",
+      casual: "🏠 편한 게 최고예요!",
+    };
+
+    // ───────────────── 2. 날씨 코드 → 이모지 ─────────────────
+    function weatherInfo(code) {
+      if (code === 0) return ["☀️", "맑음"];
+      if (code <= 2) return ["🌤️", "구름 조금"];
+      if (code === 3) return ["☁️", "흐림"];
+      if (code === 45 || code === 48) return ["🌫️", "안개"];
+      if (code >= 51 && code <= 57) return ["🌦️", "이슬비"];
+      if (code >= 61 && code <= 67) return ["🌧️", "비"];
+      if (code >= 71 && code <= 77) return ["🌨️", "눈"];
+      if (code >= 80 && code <= 82) return ["🌧️", "소나기"];
+      if (code === 85 || code === 86) return ["🌨️", "소낙눈"];
+      if (code >= 95) return ["⛈️", "뇌우"];
+      return ["🌡️", "알 수 없음"];
+    }
+    const isRain = (c) => (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95;
+    const isSnow = (c) => (c >= 71 && c <= 77) || c === 85 || c === 86;
+
+    // ───────────────── 3. 상태 ─────────────────
+    const state = {
+      time: "now", place: "mixed", occasion: "work",
+      colorMode: "auto",        // "auto" = 상황에 맞는 추천 색 조합, 아니면 조합 id
+      hairLen: "short", hairColor: "#231b17",
+      showOuter: true,          // 그림에 아우터를 입힐지
+    };
+    let weather = null;   // 마지막으로 받은 API 응답
+    let placeName = "";
+    let pick = null;        // 지금 보여주는 코디 (칸별 후보 번호)
+    let lastOptions = [];   // 칸별 후보 목록
+
+    // 조합 가능한 코디 수 (칸별 후보 수를 곱함)
+    const totalCombos = () => lastOptions.reduce((n, o) => n * o.length, 1);
+
+    // 🔄 다른 코디: 지금과 다른 조합이 나올 때까지 칸별로 랜덤 뽑기
+    function shuffleOutfit() {
+      const before = pick.idx.join();
+      for (let tries = 0; tries < 30; tries++) {
+        pick.idx = lastOptions.map((o) => Math.floor(Math.random() * o.length));
+        if (pick.idx.join() !== before) break;
+      }
+      pick.count++;
+      pick.colorIdx++;   // 추천 모드면 색 조합도 다음 것으로
+      render();
+    }
+
+    // ───────────────── 4. Open-Meteo 호출 (API 키 불필요) ─────────────────
+    async function loadWeather(lat, lon, name) {
+      placeName = name;
+      const result = document.getElementById("result");
+      result.innerHTML = `<div class="card msg">날씨를 불러오는 중...</div>`;
+
+      const url =
+        "https://api.open-meteo.com/v1/forecast" +
+        `?latitude=${lat}&longitude=${lon}` +
+        "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m" +
+        "&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m" +
+        "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+        "&timezone=Asia%2FSeoul&forecast_days=1";
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`API 응답 오류 (${res.status})`);
+        weather = await res.json();
+        render();
+      } catch (err) {
+        result.innerHTML = `<div class="card msg error">날씨를 불러오지 못했어요 😢<br>${err.message}</div>`;
+      }
+    }
+
+    // 선택한 시간의 날씨 꺼내기
+    function pickTimeWeather() {
+      const t = TIMES.find((x) => x.id === state.time);
+      const cur = weather.current;
+      if (t.hour === null) {
+        return {
+          label: "지금",
+          temp: cur.temperature_2m,
+          feels: cur.apparent_temperature,
+          code: cur.weather_code,
+          wind: cur.wind_speed_10m,
+          rainProb: weather.hourly.precipitation_probability[parseInt(cur.time.slice(11, 13), 10)], // "2026-12-17T15:30" → 15시
+        };
+      }
+      const h = weather.hourly;
+      const i = t.hour; // forecast_days=1 → 오늘 0~23시가 순서대로 들어 있음
+      return {
+        label: `오늘 ${t.hour}시`,
+        temp: h.temperature_2m[i],
+        feels: h.apparent_temperature[i],
+        code: h.weather_code[i],
+        wind: h.wind_speed_10m[i],
+        rainProb: h.precipitation_probability[i],
+      };
+    }
+
+    // ───────────────── 5. 코디 계산 ─────────────────
+    function recommend(w) {
+      let band = bandOf(w.feels);
+      // 추운 날 주로 야외에 있으면 한 단계 더 따뜻하게
+      if (state.place === "outdoor" && band <= 2 && band > 0) band -= 1;
+
+      // 각 칸의 후보("A / B")를 나눠서, 지금 고른 번호의 후보를 하나씩 꺼냄
+      const options = OUTFITS[state.occasion][band].map((s) => s.split(" / "));
+      const key = `${state.occasion}-${band}`;
+      if (!pick || pick.key !== key) pick = { key, idx: options.map(() => 0), count: 1, colorIdx: 0 };
+      lastOptions = options;
+      const [outer, top, bottom, shoes, extra] = options.map((o, i) => o[pick.idx[i] % o.length]);
+      const items = { outer, top, bottom, shoes, extra };
+      // 원피스를 골랐으면 하의는 따로 입지 않음
+      if (top.includes("원피스")) items.bottom = band <= 1 ? "원피스라 생략 (기모 스타킹 추천)" : "원피스라 생략";
+      const tips = [];
+
+      // 비·눈
+      if (isRain(w.code) || w.rainProb >= 50) {
+        tips.push(`☔ ${w.label} 비 올 확률 ${w.rainProb}%. 우산을 챙기고, 신발은 방수 소재로, 밝은 색 바지는 피하세요.`);
+        if (state.occasion !== "formal") items.shoes += " → 비 오면 방수 신발 / 레인부츠";
+      }
+      if (isSnow(w.code)) tips.push("❄️ 눈 소식이 있어요. 밑창이 미끄럽지 않은 신발을 신으세요.");
+
+      // 장소
+      if (state.place === "indoor" && band <= 1)
+        tips.push("🏢 실내는 난방이 세요. 아우터 안은 얇게 겹쳐 입어서 벗기 쉽게 하세요.");
+      if (state.place === "indoor" && band >= 3)
+        tips.push("🏢 실내 냉방이 강할 수 있어요. 얇은 겉옷 하나 챙기세요.");
+      if (state.place === "mixed")
+        tips.push("🔄 실내외를 오가니 입고 벗기 쉬운 레이어드가 좋아요.");
+      if (state.place === "outdoor" && bandOf(w.feels) !== band)
+        tips.push("🌳 오래 밖에 있으니 실제 체감보다 한 단계 따뜻하게 추천했어요.");
+      if (state.place === "outdoor" && band === 4)
+        tips.push("🌳 햇빛 아래 오래 있으니 모자·선크림 필수, 그늘에서 자주 쉬세요.");
+
+      // 바람·일교차
+      if (w.wind >= 25) tips.push("💨 바람이 강해요. 바람을 막아주는 겉옷이 좋아요.");
+      const d = weather.daily;
+      const range = d.temperature_2m_max[0] - d.temperature_2m_min[0];
+      if (range >= 10) tips.push(`🌡️ 오늘 일교차가 ${range.toFixed(0)}°C예요. 아침저녁엔 겉옷이 필요해요.`);
+
+      tips.push(OCCASION_TIPS[state.occasion]);
+      const combos = combosFor(band);
+      const combo = combos[pick.colorIdx % combos.length];
+      return { band, items, tips, combo };
+    }
+
+    // ───────────────── 5-1. 추천 색 조합 ─────────────────
+    const has = (s, ...words) => words.some((w) => s.includes(w));
+    const C = (name, hex) => ({ name, hex });
+    const COMBOS = [
+      { id: "mono", name: "모노톤", tip: "블랙·화이트·그레이만 써서 깔끔하고 세련돼 보여요.",
+        outer: C("블랙", "#2b2b2e"), top: C("화이트", "#f4f4f1"), bottom: C("차콜", "#45484f"), shoes: C("블랙", "#1f1f22"), extra: C("그레이", "#9ca3af") },
+      { id: "navy", name: "네이비 & 화이트", tip: "신뢰감 있고 단정한 조합. 출근·격식 자리에 잘 어울려요.",
+        outer: C("네이비", "#26324d"), top: C("화이트", "#f5f5f0"), bottom: C("베이지", "#d6c4a5"), shoes: C("브라운", "#6b4f3a"), extra: C("라이트 블루", "#a9c4e0") },
+      { id: "earth", name: "베이지 & 브라운", tip: "따뜻하고 부드러운 어스톤이라 차분한 분위기를 줘요.",
+        outer: C("캐멀", "#b5824f"), top: C("아이보리", "#efe6d2"), bottom: C("브라운", "#6b4f3a"), shoes: C("다크 브라운", "#3f2c22"), extra: C("크림", "#e9dcc3") },
+      { id: "denim", name: "데님 캐주얼", tip: "데님에 화이트를 더한 기본 캐주얼. 빨간 소품으로 포인트!",
+        outer: C("데님", "#4a6a9c"), top: C("화이트", "#f5f5f0"), bottom: C("블랙", "#2b2b2e"), shoes: C("화이트", "#f7f7f7"), extra: C("레드", "#c0392b") },
+      { id: "pastel", name: "파스텔", tip: "연한 색끼리 맞춰서 화사하고 부드러운 인상을 줘요.",
+        outer: C("라벤더", "#c9b8e0"), top: C("크림", "#f6efd9"), bottom: C("스카이 블루", "#b8d0e8"), shoes: C("화이트", "#f7f7f7"), extra: C("핑크", "#f2c4ce") },
+      { id: "olive", name: "올리브 & 카키", tip: "자연스러운 밀리터리 톤에 머스타드 소품이 생기를 더해요.",
+        outer: C("올리브", "#6b7348"), top: C("베이지", "#e6d9bd"), bottom: C("카키", "#8c8466"), shoes: C("브라운", "#5a3e2b"), extra: C("머스타드", "#c99a2e") },
+      { id: "burgundy", name: "버건디 포인트", tip: "무채색 바탕에 버건디 하나로 분위기 있는 포인트를 줘요.",
+        outer: C("버건디", "#6e2433"), top: C("아이보리", "#f0e9dc"), bottom: C("블랙", "#2b2b2e"), shoes: C("블랙", "#1f1f22"), extra: C("그레이", "#9ca3af") },
+      { id: "sporty", name: "블랙 & 네온", tip: "운동할 때 눈에 잘 띄는 스포티한 조합이에요.",
+        outer: C("블랙", "#2b2b2e"), top: C("네온 라임", "#c6e04a"), bottom: C("블랙", "#2b2b2e"), shoes: C("화이트", "#f7f7f7"), extra: C("네온 라임", "#c6e04a") },
+      { id: "summer", name: "화이트 & 린넨", tip: "밝은 색과 린넨 톤이라 더운 날 시원해 보여요.",
+        outer: C("화이트", "#fafaf7"), top: C("화이트", "#fafaf7"), bottom: C("샌드", "#d9c9a8"), shoes: C("탄", "#b08a5f"), extra: C("라탄", "#c9a46a") },
+    ];
+    // 상황별로 어울리는 조합 (앞에 있을수록 우선)
+    const COMBO_BY_OCC = {
+      work: ["navy", "mono", "earth"],
+      school: ["denim", "olive", "pastel"],
+      date: ["earth", "pastel", "burgundy"],
+      exercise: ["sporty", "mono", "navy"],
+      travel: ["denim", "olive", "earth"],
+      formal: ["mono", "navy", "burgundy"],
+      casual: ["mono", "denim", "olive"],
+    };
+    function combosFor(band) {
+      if (state.colorMode !== "auto") return [COMBOS.find((c) => c.id === state.colorMode)];
+      let ids = [...COMBO_BY_OCC[state.occasion]];
+      if (band >= 4) ids = ["summer", ...ids]; // 더운 날엔 밝은 조합 먼저
+      return ids.map((id) => COMBOS.find((c) => c.id === id));
+    }
+
+    const HAIR_LENS = [
+      { id: "short", label: "짧은 머리" },
+      { id: "bob", label: "단발" },
+      { id: "long", label: "긴 머리" },
+    ];
+    const HAIR_COLORS = [C("흑발", "#231b17"), C("다크 브라운", "#4a3326"), C("밝은 갈색", "#8a5a3b"), C("애쉬 그레이", "#7d7873"), C("금발", "#d8b46a")];
+
+    // 색을 밝게(+) / 어둡게(-)
+    function shade(hex, amt) {
+      const n = parseInt(hex.slice(1), 16);
+      const f = (v) => Math.max(0, Math.min(255, Math.round(v + 255 * amt)));
+      return "#" + [n >> 16, (n >> 8) & 255, n & 255].map((v) => f(v).toString(16).padStart(2, "0")).join("");
+    }
+
+    // ───────────────── 5-2. 코디 그림 (SVG 캐릭터) ─────────────────
+    // it: 고른 옷 이름들, col: 칸별 색, showOuter: 아우터를 입힐지
+    function drawFigure(it, col, showOuter = true) {
+      const SKIN = "#f3d2b3", SKIN_D = "#e2b994", LINE = "rgba(0,0,0,0.14)";
+      const HAIR = state.hairColor, len = state.hairLen;
+      const s = [];
+      const add = (x) => s.push(x);
+      const outerOn = showOuter && !has(it.outer, "없음");
+      const isDress = it.top.includes("원피스");
+      const hat = has(it.extra, "비니", "모자", "캡", "버킷");
+
+      // 0) 바닥 그림자 + 뒷머리 (단발·긴 머리는 몸 뒤로)
+      add(`<ellipse cx="80" cy="262" rx="34" ry="4" fill="rgba(0,0,0,0.10)"/>`);
+      // 머리(얼굴+머리카락)는 살짝 작게: 목 위(80,54)를 기준으로 92% 크기
+      const HEAD_T = "translate(80 54) scale(0.92) translate(-80 -54)";
+      const HAIR_D = shade(HAIR, -0.14);
+      // 뒷머리: 목 뒤로 보이는 부분 (앞머리의 바깥선과 그대로 이어지게 같은 선에서 시작)
+      if (len === "bob") add(`<path transform="${HEAD_T}" d="M62.2 28 Q60.6 44 61.4 58.5 Q70 61.5 80 61 Q90 61.5 98.6 58.5 Q99.4 44 97.8 28 Z" fill="${HAIR}"/>`);
+      if (len === "long") add(`<path transform="${HEAD_T}" d="M62.2 28 Q60 60 58.6 92 Q69 96 80 95 Q91 96 101.4 92 Q100 60 97.8 28 Z" fill="${HAIR}"/>`);
+
+      // 1) 팔·다리·목 (피부)
+      add(`<path d="M53 66 Q46 100 41 138 L50 141 Q55 104 61 82 Z M107 66 Q114 100 119 138 L110 141 Q105 104 99 82 Z" fill="${SKIN}"/>`);
+      // 손: 아래로 내린 손 + 몸 쪽 엄지 (왼손 좌표를 오른손은 좌우 반전)
+      const mirror = (d) => d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, x, y) => `${160 - x} ${y}`);
+      const HAND = "M41 139 L50.5 140.5 L51 146 Q54 146.5 53.6 150.5 Q52.8 153 50.6 151.6 L50.2 154.5 Q46.5 158 42.6 156 Q40 153 40.4 146 Z";
+      // 장갑이면 손 모양 그대로 색칠 + 손가락 선 + 손목 단 (소매 아래에 오도록 여기서 그림)
+      if (has(it.extra, "장갑")) {
+        const gc = col.extra.hex, gcD = shade(gc, -0.16);
+        const GLOVE_LINES = "M44.2 151.5 L44.6 156.2 M47.2 151.8 L47.5 156.8";
+        const CUFF = "M40.6 139 L50.6 140.5 L50.8 144 L40.4 142.6 Z";
+        add(`<path d="${HAND} ${mirror(HAND)}" fill="${gc}" stroke="${gcD}" stroke-width="0.6"/>`);
+        add(`<path d="${CUFF} ${mirror(CUFF)}" fill="${gcD}"/>`);
+        add(`<path d="${GLOVE_LINES} ${mirror(GLOVE_LINES)}" stroke="${gcD}" stroke-width="0.8" stroke-linecap="round"/>`);
+      } else {
+        add(`<path d="${HAND} ${mirror(HAND)}" fill="${SKIN}"/>`);
+      }
+      const legColor = has(it.bottom, "스타킹") ? "#3a3330" : SKIN;
+      add(`<path d="M62 150 L77 150 L76 250 L63 250 Z M83 150 L98 150 L97 250 L84 250 Z" fill="${legColor}"/>`);
+      add(`<path d="M74 46 L86 46 L86 62 Q80 66 74 62 Z" fill="${SKIN}"/><path d="M74 54 Q80 59 86 54 L86 62 Q80 66 74 62 Z" fill="${SKIN_D}" opacity="0.6"/>`);
+
+      // 2) 하의
+      const bc = col.bottom.hex, bcD = shade(bc, -0.12);
+      if (!isDress) {
+        if (has(it.bottom, "반바지", "쇼츠")) {
+          add(`<path d="M57 146 L103 146 L105 192 L83 192 L80 172 L77 192 L55 192 Z" fill="${bc}" stroke="${LINE}"/>`);
+          add(`<rect x="57" y="146" width="46" height="5" fill="${bcD}"/>`);
+        } else if (has(it.bottom, "스커트")) {
+          const long = has(it.bottom, "롱", "미디");
+          const y = long ? 234 : 202, w = long ? 16 : 11;
+          add(`<path d="M57 146 L103 146 L${103 + w} ${y} Q80 ${y + 5} ${57 - w} ${y} Z" fill="${bc}" stroke="${LINE}"/>`);
+          add(`<rect x="57" y="146" width="46" height="5" fill="${bcD}"/>`);
+          const n = has(it.bottom, "플리츠") ? 7 : 3;
+          for (let i = 1; i <= n; i++) {
+            const t = i / (n + 1);
+            add(`<path d="M${57 + 46 * t} 152 L${57 - w + (46 + 2 * w) * t} ${y}" stroke="${bcD}" stroke-width="1"/>`);
+          }
+        } else {
+          add(`<path d="M57 146 L103 146 L102 252 L83 252 L80 178 L77 252 L58 252 Z" fill="${bc}" stroke="${LINE}"/>`);
+          add(`<rect x="57" y="146" width="46" height="5" fill="${bcD}"/>`);
+          add(`<path d="M68 160 L67.5 250 M92 160 L92.5 250" stroke="${bcD}" stroke-width="1"/>`); // 주름선
+          if (has(it.bottom, "청바지", "데님", "생지"))
+            add(`<path d="M59 157 Q66 161 70 151 M101 157 Q94 161 90 151 M80 152 L80 176" stroke="#d9a441" stroke-width="0.8" stroke-dasharray="2 1.5" fill="none"/>`);
+        }
+      }
+
+      // 3) 신발 (왼발, 오른발)
+      const sc = col.shoes.hex, scD = shade(sc, -0.18);
+      // 앞에서 본 신발: 왼발 모양을 그리고, 오른발은 좌우 반전 (발끝이 살짝 바깥쪽)
+      const both = (d) => `${d} ${mirror(d)}`;
+      const shoe = (d, fill, extra = "") => add(`<path d="${both(d)}" fill="${fill}" ${extra}/>`);
+      // 다리(x 63~76, 가운데 69.5)에 맞춰: 발목은 다리 폭, 앞코는 살짝 넓고 둥글게
+      const SOLE = "M61.2 256 L77.8 256 L77.8 258.6 Q77.6 260.4 75 260.4 L64 260.4 Q61.2 260.4 61.2 258.4 Z";
+      if (has(it.shoes, "부츠")) {
+        shoe("M62.6 229 L76.4 229 L76.8 249 L62.2 249 Z", sc, `stroke="${LINE}"`);                                       // 목 부분
+        shoe("M62.2 246.5 L76.8 246.5 L77.6 254.5 Q77.6 257.6 74.8 257.6 L64.2 257.6 Q61.4 257.6 61.4 254.5 Z", sc, `stroke="${LINE}"`); // 발등
+        shoe(SOLE, scD);
+        shoe("M62.6 229 L76.4 229 L76.4 232 L62.6 232 Z", shade(sc, 0.08));                                             // 입구 테두리
+        if (has(it.shoes, "첼시")) shoe("M62.8 234 L65.6 234 L65.8 246 L62.6 246 Z", scD);                             // 옆 고무 밴드
+        else shoe("M66.4 235 L72.6 235 M66.4 239 L72.6 239 M66.4 243 L72.6 243", "none", `stroke="${scD}" stroke-width="1"`); // 끈
+        shoe("M63.4 254.6 Q63.8 251.8 66.2 251.4", "none", `stroke="rgba(255,255,255,0.35)" stroke-width="1.2" stroke-linecap="round"`);
+      } else if (has(it.shoes, "슬리퍼", "샌들", "슬라이드", "크록스", "뮬", "에스파드리유", "아쿠아")) {
+        shoe("M63.2 247.5 L75.8 247.5 L76.6 255 Q76.6 258 74 258 L65 258 Q62.4 258 62.4 255 Z", SKIN);              // 맨발
+        shoe("M63.8 256.4 L65 256.4 M66.6 256.9 L67.6 256.9", "none", `stroke="${SKIN_D}" stroke-width="1.3" stroke-linecap="round"`); // 발가락
+        shoe("M62.8 251 L76.2 251 L76.4 254.4 L62.6 254.4 Z", sc);                                                     // 스트랩
+        shoe("M61.6 257.2 L77.4 257.2 L77.4 259.4 Q77.2 261 74.8 261 L64.2 261 Q61.6 261 61.6 259.2 Z", scD);        // 밑창
+      } else if (has(it.shoes, "운동화", "스니커즈", "러닝화", "컨버스", "슬립온", "메쉬", "등산화", "트레킹", "크로스핏", "하이탑")) {
+        const lace = sc === "#f7f7f7" ? "#b9bdc4" : "rgba(255,255,255,0.75)";
+        shoe("M63.5 247 Q63.5 244 66.5 244 L72.5 244 Q75.5 244 75.8 247 L77.2 254.5 Q77.2 257.5 74.5 257.5 L64.5 257.5 Q61.6 257.5 61.8 254.5 Z", sc, `stroke="${LINE}"`); // 갑피
+        shoe("M62 254.6 Q62.6 251.4 66 251.2 L73 251.2 Q76.4 251.4 77 254.6 L77 257.2 L62 257.2 Z", shade(sc, -0.06)); // 앞코
+        shoe("M66.5 245.4 L72.5 245.4 L72.2 251 L66.8 251 Z", shade(sc, 0.06));                                         // 혀
+        shoe("M67 246.8 L72 248.6 M72 246.8 L67 248.6 M67.2 249.4 L71.8 250.6", "none", `stroke="${lace}" stroke-width="0.9" stroke-linecap="round"`); // 끈
+        shoe("M61.2 255.6 L77.8 255.6 L77.8 258.6 Q77.6 260.4 75 260.4 L64 260.4 Q61.2 260.4 61.2 258.4 Z", "#fafafa", `stroke="${LINE}"`); // 흰 밑창
+      } else { // 구두·로퍼·플랫 등
+        const open = has(it.shoes, "펌프스", "플랫", "메리제인");
+        shoe("M63 250.5 Q63.2 248 66 248 L73 248 Q75.8 248 76 250.5 L77 255 Q77 258 74.4 258 L64.6 258 Q62 258 62 255 Z", sc, `stroke="${LINE}"`);
+        if (open) shoe("M64.6 249.6 Q69.5 248 74.4 249.6 Q69.5 251.8 64.6 249.6 Z", SKIN);                             // 발등이 살짝 보임
+        if (has(it.shoes, "로퍼")) shoe("M64.4 251.6 Q69.5 250.2 74.6 251.6", "none", `stroke="${scD}" stroke-width="1.5"`); // 로퍼 스트랩
+        if (has(it.shoes, "메리제인")) shoe("M64.2 250.4 L74.8 250.4", "none", `stroke="${scD}" stroke-width="1.6"`);
+        shoe("M61.8 257 L77.2 257 L77.2 259 Q77 260.5 74.6 260.5 L64.4 260.5 Q61.8 260.5 61.8 258.8 Z", scD);         // 밑창
+        shoe("M63.6 255 Q64 252.6 66 252.2", "none", `stroke="rgba(255,255,255,0.4)" stroke-width="1.2" stroke-linecap="round"`); // 광택
+      }
+
+      // 4) 상의
+      const tc = col.top.hex, tcD = shade(tc, -0.1), tcDD = shade(tc, -0.22);
+      const sleeveless = has(it.top, "민소매", "슬리브리스");
+      const shortSleeve = has(it.top, "반팔", "피케", "크롭", "쿨링", "오버핏 티");
+      const knit = has(it.top, "니트", "맨투맨", "후드", "플리스", "하프집업");
+      const shirt = has(it.top, "셔츠", "블라우스") && !has(it.top, "티셔츠");
+      const hood = has(it.top, "후드");
+      const turtle = has(it.top, "터틀넥", "하이넥");
+      if (hood) add(`<path d="M61 68 Q59 50 80 50 Q101 50 99 68 Z" fill="${tcD}"/>`);
+      if (isDress) {
+        add(`<path d="M53 64 Q80 58 107 64 L103 120 Q100 132 105 142 L117 224 Q80 230 43 224 L55 142 Q60 132 57 120 Z" fill="${tc}" stroke="${LINE}"/>`);
+        add(`<path d="M57 128 Q80 133 103 128" stroke="${tcD}" stroke-width="2" fill="none"/>`);
+        for (const x of [66, 80, 94]) add(`<path d="M${x} 146 L${x + (x - 80) * 0.6} 222" stroke="${tcD}" stroke-width="1"/>`);
+      } else {
+        add(`<path d="M53 64 Q80 58 107 64 L104 128 Q106 142 104 155 L56 155 Q54 142 56 128 Z" fill="${tc}" stroke="${LINE}"/>`);
+        if (knit) add(`<rect x="56" y="149" width="48" height="6" rx="2" fill="${tcD}"/>`);
+      }
+      add(`<path d="M97 66 L107 64 L104 155 L96 155 Z" fill="rgba(0,0,0,0.06)"/>`); // 오른쪽 그림자
+      if (!sleeveless) {
+        if (shortSleeve) {
+          add(`<path d="M53 64 Q47 82 44 99 L57 102 Q58 90 61 82 Z M107 64 Q113 82 116 99 L103 102 Q102 90 99 82 Z" fill="${tc}" stroke="${LINE}"/>`);
+        } else {
+          add(`<path d="M53 64 Q46 100 40 138 L51 141 Q55 104 61 82 Z M107 64 Q114 100 120 138 L109 141 Q105 104 99 82 Z" fill="${tc}" stroke="${LINE}"/>`);
+          if (knit) add(`<path d="M40 134 L51 137 L50.5 141.5 L39.5 138.5 Z M120 134 L109 137 L109.5 141.5 L120.5 138.5 Z" fill="${tcD}"/>`);
+        }
+      }
+      if (turtle) {
+        add(`<rect x="71" y="47" width="18" height="17" rx="5" fill="${tc}" stroke="${LINE}"/>`);
+        add(`<path d="M72 53 L88 53 M72 57 L88 57" stroke="${tcD}"/>`);
+      } else if (shirt) {
+        add(`<path d="M80 64 L80 ${isDress ? 126 : 152}" stroke="${tcD}" stroke-width="1"/>`);
+        for (const y of [78, 94, 110, 126, 142]) if (!isDress || y < 126) add(`<circle cx="82.5" cy="${y}" r="1.3" fill="${tcDD}"/>`);
+      } else if (!hood) {
+        add(`<path d="M71 61 Q80 69 89 61" stroke="${tcDD}" stroke-width="2" fill="none"/>`);
+      }
+      if (hood) add(`<path d="M76 66 L75 86 M84 66 L85 86" stroke="#f5f5f5" stroke-width="1.4" stroke-linecap="round"/>`);
+      if (has(it.top, "니트") && !shirt && !isDress) // 꽈배기 무늬
+        for (const x of [70, 90]) add(`<path d="M${x} 74 Q${x + 3} 80 ${x} 86 Q${x - 3} 92 ${x} 98 Q${x + 3} 104 ${x} 110 Q${x - 3} 116 ${x} 122" stroke="${tcD}" stroke-width="1.2" fill="none"/>`);
+
+      // 5) 아우터 (앞이 열린 모양)
+      if (outerOn) {
+        const oc = col.outer.hex, ocD = shade(oc, -0.12), ocDD = shade(oc, -0.24);
+        const olen = has(it.outer, "롱", "트렌치", "더플", "파카", "체스터") ? 228 : has(it.outer, "코트", "무스탕") ? 198 : 160;
+        const padded = has(it.outer, "패딩", "파카", "푸퍼");
+        const vest = has(it.outer, "베스트", "조끼") && !has(it.outer, "+");
+        const tailored = has(it.outer, "코트", "블레이저", "재킷", "트렌치", "자켓", "체스터") && !padded && !has(it.outer, "데님");
+        if (!vest) {
+          add(`<path d="M51 62 Q42 100 36 140 L50 144 Q55 104 61 84 Z M109 62 Q118 100 124 140 L110 144 Q105 104 99 84 Z" fill="${oc}" stroke="${LINE}"/>`);
+          add(`<path d="M36 136 L50 140 L49.5 145 L35.5 141 Z M124 136 L110 140 L110.5 145 L124.5 141 Z" fill="${ocD}"/>`);
+        }
+        add(`<path d="M51 62 L73 60 L70 ${olen} L44 ${olen} Q47 120 51 62 Z M109 62 L87 60 L90 ${olen} L116 ${olen} Q113 120 109 62 Z" fill="${oc}" stroke="${LINE}"/>`);
+        add(`<path d="M101 66 L109 62 Q113 120 116 ${olen} L105 ${olen} Z" fill="rgba(0,0,0,0.08)"/>`);
+        if (padded) {
+          for (let y = 78; y < olen - 4; y += 16)
+            add(`<path d="M46 ${y} Q58 ${y + 3} 71 ${y} M89 ${y} Q102 ${y + 3} 114 ${y}" stroke="${ocDD}" stroke-width="1.2" fill="none"/>`);
+          add(`<path d="M58 63 Q80 49 102 63 L98 70 Q80 60 62 70 Z" fill="${ocD}"/>`); // 스탠드 카라
+        }
+        if (tailored) {
+          add(`<path d="M73 60 L62 66 L70 98 Z M87 60 L98 66 L90 98 Z" fill="${ocD}" stroke="${LINE}"/>`); // 라펠
+          for (const y of [110, 128, 146]) if (y < olen - 8) add(`<circle cx="67.5" cy="${y}" r="1.8" fill="${ocDD}"/>`);
+          if (olen > 170) add(`<path d="M48 ${olen - 44} L62 ${olen - 44} M98 ${olen - 44} L112 ${olen - 44}" stroke="${ocDD}" stroke-width="1.5"/>`);
+        }
+        if (has(it.outer, "트렌치")) {
+          add(`<rect x="44.5" y="140" width="26" height="7" fill="${ocD}"/><rect x="89.5" y="140" width="26" height="7" fill="${ocD}"/>`);
+          add(`<rect x="59" y="138.5" width="8" height="10" rx="1" fill="none" stroke="${ocDD}" stroke-width="1.3"/>`);
+          add(`<path d="M70 147 Q75 166 68 184" stroke="${ocD}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`);
+        }
+        if (has(it.outer, "데님")) {
+          add(`<rect x="54" y="80" width="13" height="11" rx="1.5" fill="${ocD}"/><rect x="93" y="80" width="13" height="11" rx="1.5" fill="${ocD}"/>`);
+          add(`<path d="M54 85 L67 85 M93 85 L106 85 M47 ${olen - 8} L70 ${olen - 8} M90 ${olen - 8} L113 ${olen - 8}" stroke="#d9a441" stroke-width="0.8" stroke-dasharray="2 1.5"/>`);
+        }
+        if (has(it.outer, "가디건", "카디건")) {
+          for (const y of [84, 100, 116, 132]) add(`<circle cx="69" cy="${y}" r="1.5" fill="${ocDD}"/>`);
+          add(`<rect x="44" y="${olen - 6}" width="26" height="6" fill="${ocD}"/><rect x="90" y="${olen - 6}" width="26" height="6" fill="${ocD}"/>`);
+        }
+      }
+      if (shirt) add(`<path d="M73 58 L80 68 L71.5 70 Z M87 58 L80 68 L88.5 70 Z" fill="${shade(tc, 0.05)}" stroke="${tcDD}" stroke-width="0.8"/>`); // 셔츠 깃
+
+      // 6) 얼굴 (여기부터 모자·선글라스까지는 머리 그룹으로 묶어서 살짝 작게)
+      const headStart = s.length;
+      add(`<circle cx="63.5" cy="38" r="3.5" fill="${SKIN_D}"/><circle cx="96.5" cy="38" r="3.5" fill="${SKIN_D}"/>`);
+      add(`<ellipse cx="80" cy="36" rx="16.5" ry="17.5" fill="${SKIN}"/>`);
+      add(`<ellipse cx="74" cy="38.5" rx="1.6" ry="2.2" fill="#2a211c"/><ellipse cx="86" cy="38.5" rx="1.6" ry="2.2" fill="#2a211c"/>`);
+      add(`<circle cx="74.6" cy="37.7" r="0.6" fill="#fff"/><circle cx="86.6" cy="37.7" r="0.6" fill="#fff"/>`);
+      add(`<path d="M70.5 33.6 Q74 31.9 77 33.3 M83 33.3 Q86 31.9 89.5 33.6" stroke="${shade(HAIR, -0.05)}" stroke-width="1.2" fill="none" stroke-linecap="round"/>`);
+      add(`<ellipse cx="70" cy="43.5" rx="3" ry="1.6" fill="#f2a0a0" opacity="0.45"/><ellipse cx="90" cy="43.5" rx="3" ry="1.6" fill="#f2a0a0" opacity="0.45"/>`);
+      add(`<path d="M77 46 Q80 48.6 83 46" stroke="#b5655a" stroke-width="1.2" fill="none" stroke-linecap="round"/>`);
+
+      // 7) 앞머리·옆머리
+      const hl = shade(HAIR, 0.2); // 머릿결 하이라이트 색
+      const hairStroke = `stroke="${HAIR_D}" stroke-width="0.6" stroke-linejoin="round"`;
+      if (len === "short") {
+        // 숏컷: 두피에 붙는 볼륨, 귀 위로 정리된 옆선, 옆으로 넘긴 결 있는 앞머리
+        // 앞머리는 오른쪽 가르마에서 왼쪽으로 부드럽게 넘어가는 한 줄 곡선
+        add(`<path d="M97.6 37 Q99.2 17 81 16.2 Q65.4 15.8 62.2 27.5 Q61.4 32 62.1 37 L63.3 40.6 Q64.2 35.2 66 31.6 Q70.6 25.8 78.6 25 Q88.4 24.4 94.8 30.2 L96.7 40.6 Q97.5 39 97.6 37 Z" fill="${HAIR}" ${hairStroke}/>`);
+        add(`<path d="M70 19.6 Q77 17 85 18" stroke="${hl}" stroke-width="1.1" fill="none" stroke-linecap="round"/>`);
+      } else {
+        // 단발·긴 머리: 정수리 → 여신머리 앞머리 → 옆머리 → 끝까지 하나의 선으로 이어진 머리
+        const end = len === "bob" ? 58 : 86;         // 옆머리 끝 높이
+        const out = len === "bob" ? 61.4 : 59.2;      // 옆머리 바깥선 (긴 머리는 아래로 살짝 퍼짐)
+        const inn = len === "bob" ? 66.4 : 69.4;      // 옆머리 안쪽선 (얼굴 라인을 살짝 덮음)
+        const tipX = len === "bob" ? 66.6 : 66;       // 끝: 단발은 안으로 말리고, 긴 머리는 자연스럽게 모아짐
+        // 왼쪽·오른쪽 머리가 가운데에서 살짝 겹치게 (가르마 틈이 비어 보이지 않게)
+        const L = `M81 16.4 Q65.6 16 62.2 28 Q60.6 38 ${out} ${end - 10} Q60.6 ${end - 1} ${tipX} ${end + 0.6} Q${inn + 0.6} ${end - 12} ${inn - (len === "bob" ? 0 : 2.4)} 46 Q66.8 34 70.2 28.6 Q74.4 23.4 81 22.6 Z`;
+        // 테두리·옆 선 없이 한 덩어리로 (겹치는 가운데가 비지 않게 왼쪽·오른쪽을 따로 칠함)
+        add(`<path d="${L}" fill="${HAIR}"/><path d="${mirror(L)}" fill="${HAIR}"/>`);
+        add(`<path d="M80 17.2 Q80.3 19 80 21" stroke="${HAIR_D}" stroke-width="0.4" opacity="0.6" fill="none"/>`); // 아주 옅은 가르마 결
+      }
+
+      // 8) 모자·소품
+      const ec = col.extra.hex, ecD = shade(ec, -0.14);
+      if (has(it.extra, "비니")) {
+        // 비니: 머리카락까지 감싸는 둥근 몸통 + 이마 위로 휘어진 접힌 단 (눈썹 위에서 끝남)
+        add(`<path d="M60 33.6 C59.4 8.6 100.6 8.6 100 33.6 Q80 29.4 60 33.6 Z" fill="${ec}"/>`);
+        add(`<path d="M59.6 27.4 Q80 22.6 100.4 27.4 L100.6 33.8 Q80 29.2 59.4 33.8 Z" fill="${ecD}"/>`);
+        for (let x = 63; x <= 97; x += 3.4) {
+          const top = 27.4 - 2.4 * (1 - ((x - 80) / 20.4) ** 2), bot = top + 6.4; // 단의 곡선을 따라 골지 무늬
+          add(`<path d="M${x.toFixed(1)} ${(top + 0.8).toFixed(1)} L${x.toFixed(1)} ${(bot - 0.8).toFixed(1)}" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>`);
+        }
+      } else if (has(it.extra, "모자", "캡", "버킷")) {
+        // 캡모자(정면): 머리를 덮는 크라운 + 이마 위로 둥글게 나온 챙
+        add(`<path d="M60.6 31 C60 9.6 100 9.6 99.4 31 Q80 26.6 60.6 31 Z" fill="${ec}"/>`);
+        add(`<path d="M80 13.4 Q71 17.4 67.4 29 M80 13.4 Q89 17.4 92.6 29" stroke="${ecD}" stroke-width="0.8" fill="none"/>`); // 봉제선
+        add(`<path d="M58.4 30.4 Q80 24.4 101.6 30.4 Q101.4 34 98.2 34.2 Q80 29.8 61.8 34.2 Q58.6 34 58.4 30.4 Z" fill="${ecD}"/>`); // 챙
+        add(`<circle cx="80" cy="13.6" r="1.4" fill="${ecD}"/>`);
+      }
+      if (has(it.extra, "선글라스")) {
+        add(`<rect x="68.5" y="34.5" width="10" height="7" rx="3" fill="#1d1d1f"/><rect x="81.5" y="34.5" width="10" height="7" rx="3" fill="#1d1d1f"/>`);
+        add(`<path d="M78.5 37 L81.5 37" stroke="#1d1d1f" stroke-width="1.2"/>`);
+      }
+      const headParts = s.splice(headStart);
+      add(`<g transform="${HEAD_T}">${headParts.join("")}</g>`);
+      if (has(it.extra, "머플러", "목도리", "스카프", "넥워머")) {
+        add(`<path d="M66 53 Q80 61 94 53 L95 64 Q80 72 65 64 Z" fill="${ec}" stroke="${LINE}"/>`);
+        if (!has(it.extra, "넥워머")) {
+          add(`<path d="M84 64 L93 63 L92 96 L84 96 Z" fill="${ec}" stroke="${LINE}"/>`);
+          add(`<path d="M85 96 L85 100 M87.5 96 L87.5 100 M90 96 L90 100" stroke="${ecD}"/>`);
+        }
+      }
+      if (has(it.extra, "백팩")) {
+        add(`<path d="M63 64 L61 116 M97 64 L99 116" stroke="${ecD}" stroke-width="3.5" stroke-linecap="round"/>`);
+      } else if (has(it.extra, "크로스백", "숄더백", "토트", "에코백", "라탄백", "미니 가방", "서류가방", "클러치")) {
+        if (!has(it.extra, "클러치")) add(`<path d="M99 64 L61 150" stroke="${ecD}" stroke-width="2"/>`);
+        add(`<rect x="50" y="146" width="20" height="16" rx="3" fill="${ec}" stroke="${LINE}"/><path d="M50 152 L70 152" stroke="${ecD}"/>`);
+      }
+
+      return `<svg viewBox="20 0 120 268" class="figure" role="img" aria-label="코디 예시 그림">${s.join("")}</svg>`;
+    }
+
+    // ───────────────── 6. 화면 그리기 ─────────────────
+    function render() {
+      if (!weather) return;
+      const w = pickTimeWeather();
+      const d = weather.daily;
+      const [icon, desc] = weatherInfo(w.code);
+      const { band, items, tips, combo } = recommend(w);
+      const occ = OCCASIONS.find((o) => o.id === state.occasion).label;
+      const place = PLACES.find((p) => p.id === state.place).label;
+
+      // 옷 이름 옆에 색 표시 (없음·생략·향수 같은 건 색 없이)
+      const sw = (c) => `<i class="sw" style="background:${c.hex}"></i>`;
+      const colored = (text, c) => `${text} <span class="cname">${sw(c)}${c.name}</span>`;
+      const wearableExtra = has(items.extra, "머플러", "목도리", "스카프", "넥워머", "비니", "모자", "캡", "버킷", "장갑", "백", "가방", "토트", "클러치");
+      const v = {
+        outer: has(items.outer, "없음") ? items.outer : colored(items.outer, combo.outer),
+        top: colored(items.top, combo.top),
+        bottom: has(items.bottom, "생략") ? items.bottom : colored(items.bottom, combo.bottom),
+        shoes: colored(items.shoes, combo.shoes),
+        extra: wearableExtra ? colored(items.extra, combo.extra) : items.extra,
+      };
+      const noOuter = has(items.outer, "없음");
+      const showOuter = state.showOuter && !noOuter;
+      const swatches = ["outer", "top", "bottom", "shoes", "extra"].map((k) => sw(combo[k])).join("");
+
+      document.getElementById("result").innerHTML = `
+        <div class="card">
+          <div class="place">📍 ${placeName} · ${w.label}</div>
+          <div class="now">
+            <div class="icon">${icon}</div>
+            <div>
+              <div class="temp">${Math.round(w.temp)}°</div>
+              <div class="desc">${desc}</div>
+            </div>
+          </div>
+          <div class="stats">
+            <div class="stat"><span>체감 온도</span><b>${Math.round(w.feels)}°C</b></div>
+            <div class="stat"><span>오늘 최고 / 최저</span><b>${Math.round(d.temperature_2m_max[0])}° / ${Math.round(d.temperature_2m_min[0])}°</b></div>
+            <div class="stat"><span>강수 확률</span><b>${w.rainProb ?? "-"}%</b></div>
+            <div class="stat"><span>바람</span><b>${Math.round(w.wind)}km/h</b></div>
+          </div>
+        </div>
+        <div class="card outfit">
+          <h2>👗 ${occ} 코디</h2>
+          <p class="basis">${w.label} 체감 ${Math.round(w.feels)}°C · ${place} → <b>${BANDS[band]}</b> 기준</p>
+          <div class="outfit-body">
+            <div class="rows">
+              <div class="row"><div class="k">🧥 아우터</div><div class="v">${v.outer}</div></div>
+              <div class="row"><div class="k">👕 상의</div><div class="v">${v.top}</div></div>
+              <div class="row"><div class="k">👖 하의</div><div class="v">${v.bottom}</div></div>
+              <div class="row"><div class="k">👟 신발</div><div class="v">${v.shoes}</div></div>
+              <div class="row"><div class="k">🧣 소품</div><div class="v">${v.extra}</div></div>
+            </div>
+            <div class="figure-box">
+              ${drawFigure(items, combo, showOuter)}
+              <div class="toggle">
+                <button class="${showOuter ? "on" : ""}" ${noOuter ? "disabled" : ""} onclick="setOuter(true)">🧥 입음</button>
+                <button class="${showOuter ? "" : "on"}" onclick="setOuter(false)">👕 벗음</button>
+              </div>
+              <div class="figure-cap">${noOuter ? "아우터 없는 코디예요" : showOuter ? "아우터 입은 모습" : "실내에서 벗은 모습"}</div>
+            </div>
+          </div>
+          <div class="combo">
+            <div class="combo-head">🎨 ${state.colorMode === "auto" ? "추천 색 조합" : "선택한 색 조합"} · <b>${combo.name}</b> <span class="swatches">${swatches}</span></div>
+            <div class="combo-tip">${combo.tip}</div>
+          </div>
+          ${totalCombos() > 1
+            ? `<button class="again" onclick="shuffleOutfit()">🔄 마음에 안 들어요, 다른 코디!</button>
+               <div class="again-info">코디 #${pick.count} · 이 날씨·상황에 ${totalCombos()}가지 조합이 있어요</div>`
+            : `<div class="again-info">이 조건에서는 추천 코디가 하나뿐이에요</div>`}
+          <ul class="tips">${tips.map((t) => `<li>${t}</li>`).join("")}</ul>
+        </div>
+      `;
+    }
+
+    // ───────────────── 7. 선택 버튼 연결 ─────────────────
+    function makeChips(elId, list, key) {
+      const box = document.getElementById(elId);
+      const draw = () => {
+        box.innerHTML = "";
+        list.forEach((item) => {
+          const b = document.createElement("button");
+          b.className = "chip" + (state[key] === item.id ? " active" : "");
+          b.innerHTML = item.html || item.label;
+          b.onclick = () => { state[key] = item.id; draw(); render(); };
+          box.appendChild(b);
+        });
+      };
+      draw();
+    }
+    makeChips("timeChips", TIMES, "time");
+    makeChips("placeChips", PLACES, "place");
+    makeChips("occChips", OCCASIONS, "occasion");
+
+    // 추천 색 조합 / 머리 길이 / 머리색
+    const dot = (hex) => `<i class="sw" style="background:${hex}"></i>`;
+    makeChips("colorChips", [
+      { id: "auto", html: "✨ 상황별 추천" },
+      ...COMBOS.map((c) => ({ id: c.id, html: `${dot(c.outer.hex)}${dot(c.top.hex)}${dot(c.bottom.hex)} ${c.name}` })),
+    ], "colorMode");
+    makeChips("hairLenChips", HAIR_LENS, "hairLen");
+    makeChips("hairColorChips", HAIR_COLORS.map((c) => ({ id: c.hex, html: `${dot(c.hex)} ${c.name}` })), "hairColor");
+
+    // 아우터 입음 / 벗음 버튼
+    function setOuter(on) { state.showOuter = on; render(); }
+
+    const select = document.getElementById("city");
+    CITIES.forEach((c, i) => select.add(new Option(c.name, i)));
+    select.onchange = () => {
+      const c = CITIES[select.value];
+      loadWeather(c.lat, c.lon, c.name);
+    };
+
+    document.getElementById("locBtn").onclick = () => {
+      if (!navigator.geolocation) return alert("이 브라우저는 위치 기능을 지원하지 않아요.");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => loadWeather(pos.coords.latitude.toFixed(4), pos.coords.longitude.toFixed(4), "내 위치"),
+        () => alert("위치 권한이 거부됐어요. 목록에서 동네를 골라주세요.")
+      );
+    };
+
+    loadWeather(CITIES[0].lat, CITIES[0].lon, CITIES[0].name);
+  </script>
+</body>
+</html>
